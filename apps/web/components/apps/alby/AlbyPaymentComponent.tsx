@@ -98,7 +98,7 @@ export const AlbyPaymentComponent = (props: IAlbyPaymentComponentProps) => {
                 Show QR
               </Button>
               {window.webln && (
-                <Button
+                <Button data-novus-id="payment-pay-with-alby"
                   onClick={async () => {
                     try {
                       if (!window.webln) {

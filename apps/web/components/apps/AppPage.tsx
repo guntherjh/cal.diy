@@ -210,7 +210,7 @@ export const AppPage = ({
   const installOrDisconnectAppButton = () => {
     if (isRedirectApp(slug)) {
       return (
-        <Button
+        <Button data-novus-id="app-details-visit-a-redirect-app"
           onClick={() => handleAppInstall()}
           className="mt-2"
           StartIcon="external-link"

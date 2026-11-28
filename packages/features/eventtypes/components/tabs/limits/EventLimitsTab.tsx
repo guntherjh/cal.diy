@@ -509,7 +509,7 @@ export const EventLimitsTab = ({ eventType, customClassNames }: EventLimitsTabPr
                   })),
                 ];
                 return (
-                  <Select
+                  <Select data-novus-id="event-type-editor-set-before-event-buffer"
                     isSearchable={false}
                     onChange={(val) => {
                       if (val) onChange(val.value);
@@ -555,7 +555,7 @@ export const EventLimitsTab = ({ eventType, customClassNames }: EventLimitsTabPr
                   })),
                 ];
                 return (
-                  <Select
+                  <Select data-novus-id="event-type-editor-set-after-event-buffer"
                     isSearchable={false}
                     onChange={(val) => {
                       if (val) onChange(val.value);

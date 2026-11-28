@@ -633,7 +633,7 @@ export const InfiniteEventTypeList = ({
                                 </Tooltip>
 
                                 <Tooltip content={t("copy_link")}>
-                                  <Button
+                                  <Button data-novus-id="event-types-copy-an-event-type-link"
                                     color="secondary"
                                     variant="icon"
                                     StartIcon="link"

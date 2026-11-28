@@ -170,7 +170,7 @@ function EventTypeSingleLayout({
                 )}
 
                 {!isPlatform && (
-                  <Button
+                  <Button data-novus-id="event-type-editor-copy-an-event-type-link-from-the-editor"
                     color="secondary"
                     variant="icon"
                     StartIcon="link"
@@ -199,7 +199,7 @@ function EventTypeSingleLayout({
               </>
             )}
             {!isChildrenManagedEventType && allowDelete && (
-              <Button
+              <Button data-novus-id="event-type-editor-delete-an-event-type-from-the-editor"
                 color="destructive"
                 variant="icon"
                 StartIcon="trash"

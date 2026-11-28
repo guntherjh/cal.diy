@@ -118,7 +118,7 @@ function BookingLogsFilters({
       </div>
 
       <div className="min-w-[140px]">
-        <Select
+        <Select data-novus-id="booking-history-filter-booking-history-by-actor"
           size="sm"
           value={
             actorFilter
@@ -318,7 +318,7 @@ function BookingLogsTimeline({ logs }: BookingLogsTimelineProps) {
               <div className="px-3">
                 <div className="bg-muted rounded-lg border border-muted">
                   <div className="py-1">
-                    <Button
+                    <Button data-novus-id="booking-history-expand-a-booking-history-entry"
                       color="minimal"
                       size="sm"
                       onClick={() => toggleExpand(log.id)}

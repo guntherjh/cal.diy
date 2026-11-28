@@ -94,7 +94,7 @@ function VerifyEmailPage() {
                     }}>
                     {t("resend_email")}
                   </Button>
-                  <Button
+                  <Button data-novus-id="verify-email-use-a-different-email"
                     color="minimal"
                     onClick={() => {
                       signOut({ callbackUrl: "/signup" });

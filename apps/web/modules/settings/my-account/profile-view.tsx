@@ -632,7 +632,7 @@ const ProfileForm = ({
                       />
 
                       {showRemoveAvatarButton && (
-                        <Button
+                        <Button data-novus-id="profile-remove-a-profile-picture"
                           color="minimal"
                           onClick={() => {
                             onChange(null);
@@ -741,7 +741,7 @@ const ProfileForm = ({
                 <span className="ml-2 text-default text-sm">{user.identityProviderEmail}</span>
               )}
               <div className="flex flex-1 justify-end">
-                <Button color="destructive" onClick={onDisconnect}>
+                <Button data-novus-id="profile-disconnect-identity-provider-account" color="destructive" onClick={onDisconnect}>
                   {t("disconnect")}
                 </Button>
               </div>

@@ -118,7 +118,7 @@ export function Header({
       <div className="flex items-center gap-5 rtl:grow">
         <FormattedSelectedDateRange />
         <ButtonGroup>
-          <Button
+          <Button data-novus-id="booking-page-show-previous-booking-dates"
             className="group rtl:ml-1 rtl:rotate-180"
             variant="icon"
             color="minimal"
@@ -126,7 +126,7 @@ export function Header({
             aria-label="Previous Day"
             onClick={() => addToSelectedDate(layout === BookerLayouts.COLUMN_VIEW ? -nextSlots : -extraDays)}
           />
-          <Button
+          <Button data-novus-id="booking-page-show-next-booking-dates"
             className="group rtl:mr-1 rtl:rotate-180"
             variant="icon"
             color="minimal"

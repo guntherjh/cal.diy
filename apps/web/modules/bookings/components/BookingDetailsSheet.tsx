@@ -304,7 +304,7 @@ function BookingDetailsSheetInner({
                   </div>
                 }
               >
-                <Button
+                <Button data-novus-id="bookings-show-previous-booking-in-details"
                   variant="icon"
                   size="sm"
                   color="secondary"

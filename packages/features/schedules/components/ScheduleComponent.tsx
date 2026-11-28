@@ -324,7 +324,7 @@ const RemoveTimeButton = ({
 }) => {
   const { t } = useLocale();
   return (
-    <Button
+    <Button data-novus-id="schedule-editor-remove-a-time-range"
       disabled={disabled}
       type="button"
       variant="icon"
@@ -769,7 +769,7 @@ const CopyTimes = ({
           }}>
           {t("cancel")}
         </Button>
-        <Button
+        <Button data-novus-id="schedule-editor-copy-times-to-other-days"
           color="primary"
           onClick={() => onClick(selected)}
           ref={(ref) => {

@@ -110,7 +110,7 @@ export const BtcpayPaymentComponent = (props: IPaymentComponentProps) => {
           Copy Payment Link
         </Button>
 
-        <Button onClick={handleOpenInNewTab}>Open in New Tab</Button>
+        <Button data-novus-id="payment-open-btcpay-checkout" onClick={handleOpenInNewTab}>Open in New Tab</Button>
       </div>
     </div>
   );

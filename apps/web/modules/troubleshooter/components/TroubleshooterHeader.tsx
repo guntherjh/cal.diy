@@ -49,7 +49,7 @@ export function TroubleshooterHeader({ extraDays, isMobile }: { extraDays: numbe
       <div className="flex items-center gap-5 rtl:grow">
         <FormattedSelectedDateRange />
         <ButtonGroup>
-          <Button
+          <Button data-novus-id="availability-troubleshooter-show-previous-days-in-the-troubleshooter"
             className="group rtl:ml-1 rtl:rotate-180"
             variant="icon"
             color="minimal"
@@ -57,7 +57,7 @@ export function TroubleshooterHeader({ extraDays, isMobile }: { extraDays: numbe
             aria-label="Previous Day"
             onClick={() => addToSelectedDate(-extraDays)}
           />
-          <Button
+          <Button data-novus-id="availability-troubleshooter-show-next-days-in-the-troubleshooter"
             className="group rtl:mr-1 rtl:rotate-180"
             variant="icon"
             color="minimal"

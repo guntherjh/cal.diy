@@ -107,7 +107,7 @@ export default function CalDavCalendarSetup() {
                   <Button type="button" color="secondary" onClick={() => router.back()}>
                     {t("cancel")}
                   </Button>
-                  <Button type="submit" loading={form.formState.isSubmitting}>
+                  <Button data-novus-id="app-setup-connect-a-caldav-calendar" type="submit" loading={form.formState.isSubmitting}>
                     {t("save")}
                   </Button>
                 </div>

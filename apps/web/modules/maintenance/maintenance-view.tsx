@@ -11,7 +11,7 @@ export default function MaintenancePage() {
       <div className="bg-default m-auto rounded-md p-10 text-right ltr:text-left">
         <h1 className="text-emphasis text-2xl font-medium">{t("under_maintenance")}</h1>
         <p className="text-default mb-6 mt-4 max-w-2xl text-sm">{t("maintenance_message")}</p>
-        <Button href={`${WEBSITE_URL}/support`}>{t("contact_support")}</Button>
+        <Button data-novus-id="maintenance-contact-support-from-maintenance" href={`${WEBSITE_URL}/support`}>{t("contact_support")}</Button>
       </div>
     </div>
   );
