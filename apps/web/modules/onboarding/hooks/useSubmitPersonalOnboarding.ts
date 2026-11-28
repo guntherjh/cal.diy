@@ -1,10 +1,13 @@
-import { useRouter } from "next/navigation";
-
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { sessionStorage } from "@calcom/lib/webstorage";
 import { trpc } from "@calcom/trpc/react";
 import { showToast } from "@calcom/ui/components/toast";
 import { setShowWelcomeToCalcomModalFlag } from "@calcom/web/modules/shell/hooks/useWelcomeToCalcomModal";
+import { trackPendoClientEvent } from "@lib/pendoTrackEvent";
+import { useRouter } from "next/navigation";
+
+// Module-level so a remount of the onboarding view can't report the one-time milestone again.
+let hasTrackedOnboardingCompleted = false;
 
 const ONBOARDING_REDIRECT_KEY = "onBoardingRedirect";
 const ORG_MODAL_STORAGE_KEY = "showNewOrgModal";
@@ -38,9 +41,11 @@ export const useSubmitPersonalOnboarding = () => {
 
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async () => {
+      const createsDefaultEventTypes = eventTypes?.length === 0;
+      let defaultEventTypesCreated = false;
       try {
         // Create default event types if user has none
-        if (eventTypes?.length === 0) {
+        if (createsDefaultEventTypes) {
           await Promise.all(
             DEFAULT_EVENT_TYPES.map(async (event) => {
               return createEventType.mutateAsync({
@@ -51,9 +56,18 @@ export const useSubmitPersonalOnboarding = () => {
               });
             })
           );
+          defaultEventTypesCreated = true;
         }
       } catch (error) {
         console.error(error);
+      }
+
+      if (!hasTrackedOnboardingCompleted) {
+        hasTrackedOnboardingCompleted = true;
+        trackPendoClientEvent("Onboarding completed", {
+          onboarding_type: "personal",
+          default_event_types_created: defaultEventTypesCreated,
+        });
       }
 
       await utils.viewer.me.get.refetch();

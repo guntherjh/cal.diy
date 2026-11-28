@@ -66,6 +66,7 @@ import { criticalLogger } from "@calcom/lib/logger.server";
 import { getPiiFreeCalendarEvent, getPiiFreeEventType } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { getServerErrorFromUnknown } from "@calcom/lib/server/getServerErrorFromUnknown";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { distributedTracing } from "@calcom/lib/tracing/factory";
 import type { PrismaClient } from "@calcom/prisma";
@@ -1742,6 +1743,24 @@ async function handler(
           availabilitySnapshot: organizerUserAvailability?.availabilityData
             ? formatAvailabilitySnapshot(organizerUserAvailability.availabilityData)
             : null,
+        });
+      }
+
+      // Reschedules and recurring series create bookings too, but they're tracked as separate outcomes.
+      if (!originalRescheduledBooking && !input.bookingData.allRecurringDates) {
+        trackPendoServerEvent({
+          event: "Booking created",
+          visitorId: booking.userId ?? organizerUser.id,
+          accountId: eventTypeOrganizationId,
+          properties: {
+            booking_id: booking.id,
+            event_type_id: eventTypeId,
+            booking_status: booking.status,
+            is_team_event: isTeamEventType,
+            requires_payment: !Number.isNaN(paymentAppData.price) && paymentAppData.price > 0,
+            booker_signed_in: !!userId,
+            creation_source: input.bookingData.creationSource ?? null,
+          },
         });
       }
 

@@ -1,9 +1,9 @@
 import { sendAdminOAuthClientNotification } from "@calcom/emails/oauth-email-service";
-import { getTranslation } from "@calcom/i18n/server";
 import { OAuthClientRepository } from "@calcom/features/oauth/repositories/OAuthClientRepository";
 import { generateSecret } from "@calcom/features/oauth/utils/generateSecret";
+import { getTranslation } from "@calcom/i18n/server";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import type { PrismaClient } from "@calcom/prisma";
-
 import type { TSubmitClientInputSchema } from "./submitClientForReview.schema";
 
 type SubmitClientOptions = {
@@ -53,6 +53,17 @@ export const submitClientForReviewHandler = async ({ ctx, input }: SubmitClientO
     redirectUri: client.redirectUri,
     submitterEmail: ctx.user.email,
     submitterName: ctx.user.name,
+  });
+
+  trackPendoServerEvent({
+    event: "OAuth client submitted",
+    visitorId: userId,
+    properties: {
+      oauth_client_id: client.clientId,
+      status: client.status,
+      pkce_enabled: !!enablePkce,
+      has_logo: !!logo,
+    },
   });
 
   return {

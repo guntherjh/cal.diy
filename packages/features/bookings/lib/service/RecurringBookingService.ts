@@ -1,5 +1,6 @@
 import type { CreateBookingMeta, CreateRecurringBookingData } from "@calcom/features/bookings/lib/dto/types";
 import type { BookingResponse } from "@calcom/features/bookings/types";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import { type CreationSource, SchedulingType } from "@calcom/prisma/enums";
 import type { AppsStatus } from "@calcom/types/Calendar";
 import type { IBookingService } from "../interfaces/IBookingService";
@@ -126,6 +127,20 @@ export const handleNewRecurringBooking = async function (
         }
       }
     }
+  }
+
+  if (!firstBooking.rescheduleUid && !firstBooking._isDryRun && createdBookings.length > 0) {
+    trackPendoServerEvent({
+      event: "Recurring booking created",
+      visitorId: createdBookings[0].userId,
+      properties: {
+        event_type_id: firstBooking.eventTypeId,
+        occurrence_count: createdBookings.length,
+        is_round_robin: isRoundRobin,
+        booker_signed_in: !!input.userId,
+        creation_source: creationSource,
+      },
+    });
   }
 
   return createdBookings;
