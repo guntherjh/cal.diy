@@ -11,6 +11,7 @@ import { buildCalEventFromBooking } from "@calcom/lib/buildCalEventFromBooking";
 import { getVideoCallUrlFromCalEvent } from "@calcom/lib/CalEventParser";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrack";
 import { getTranslation } from "@calcom/i18n/server";
 import { prisma } from "@calcom/prisma";
 import type { Booking, BookingReference } from "@calcom/prisma/client";
@@ -314,6 +315,19 @@ export async function editLocationHandler({ ctx, input, actionSource }: EditLoca
   } catch (error) {
     logger.error("Error sending LocationChangeEmails", safeStringify(error));
   }
+
+  await trackPendoServerEvent({
+    event: "Booking location updated",
+    visitorId: loggedInUser.id,
+    accountId: organizationId ?? loggedInUser.organizationId,
+    properties: {
+      booking_id: booking.id,
+      location_changed: oldLocation !== updatedLocation,
+      synced_to_apps_count: updatedResult.results.length,
+      uses_conferencing_credential: !!conferenceCredentialId,
+      action_source: actionSource,
+    },
+  });
 
   return { message: "Location updated" };
 }

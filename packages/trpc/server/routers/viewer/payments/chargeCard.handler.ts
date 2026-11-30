@@ -2,6 +2,7 @@ import { handleNoShowFee } from "@calcom/features/bookings/lib/payment/handleNoS
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { ErrorCode } from "@calcom/lib/errorCodes";
 import { ErrorWithCode } from "@calcom/lib/errors";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrack";
 import type { PrismaClient } from "@calcom/prisma";
 
 import { TRPCError } from "@trpc/server";
@@ -37,6 +38,17 @@ export const chargeCardHandler = async ({ ctx, input }: ChargeCardHandlerOptions
     await handleNoShowFee({
       booking,
       payment: booking.payment[0],
+    });
+
+    await trackPendoServerEvent({
+      event: "No-show fee charged",
+      visitorId: ctx.user.id,
+      accountId: ctx.user.organizationId,
+      properties: {
+        booking_id: booking.id,
+        amount: booking.payment[0].amount,
+        currency: booking.payment[0].currency,
+      },
     });
   } catch (error) {
     console.error(error);

@@ -1,5 +1,6 @@
 import dayjs from "@calcom/dayjs";
 import { isPrismaObjOrUndefined } from "@calcom/lib/isPrismaObj";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrack";
 import { withReporting } from "@calcom/lib/sentryWrapper";
 import prisma from "@calcom/prisma";
 import { Prisma } from "@calcom/prisma/client";
@@ -83,12 +84,31 @@ const _createBooking = async ({
     tracking,
   });
 
-  return await saveBooking(
+  const booking = await saveBooking(
     bookingAndAssociatedData,
     originalRescheduledBooking,
     eventType.paymentAppData,
     eventType.organizerUser
   );
+
+  // Bookers are usually anonymous, so the booking is attributed to the host who received it.
+  await trackPendoServerEvent({
+    event: "Booking created",
+    visitorId: eventType.organizerUser.id,
+    accountId: eventType.organizerUser.organizationId,
+    properties: {
+      booking_id: booking.id,
+      event_type_id: eventType.id ?? null,
+      booking_status: booking.status,
+      is_reschedule: !!originalRescheduledBooking,
+      is_recurring: !!reqBody.recurringEventId,
+      requires_payment:
+        typeof eventType.paymentAppData.price === "number" && eventType.paymentAppData.price > 0,
+      creation_source: creationSource ?? null,
+    },
+  });
+
+  return booking;
 };
 
 export const createBooking = withReporting(_createBooking, "createBooking");
