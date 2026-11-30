@@ -432,7 +432,7 @@ const ProfileView = ({ user }: Props) => {
           type="creation"
           Icon="triangle-alert">
           <DialogFooter>
-            <Button
+            <Button data-novus-id="profile-disconnect-a-social-login-account"
               color="primary"
               onClick={() => {
                 unlinkConnectedAccountMutation.mutate();
@@ -632,7 +632,7 @@ const ProfileForm = ({
                       />
 
                       {showRemoveAvatarButton && (
-                        <Button
+                        <Button data-novus-id="profile-remove-profile-photo"
                           color="minimal"
                           onClick={() => {
                             onChange(null);

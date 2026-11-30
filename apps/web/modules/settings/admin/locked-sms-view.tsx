@@ -47,7 +47,7 @@ export default function LockedSMSView() {
             onChange={(event) => setUsername(event.target.value)}
             value={username}
           />
-          <Button
+          <Button data-novus-id="locked-sms-lock-sms-for-a-user"
             type="submit"
             className="ml-2 mt-5"
             onClick={() => {
@@ -67,7 +67,7 @@ export default function LockedSMSView() {
             }}
             value={teamSlug}
           />
-          <Button
+          <Button data-novus-id="locked-sms-lock-sms-for-a-team"
             type="submit"
             className="ml-2 mt-5"
             onClick={() => {

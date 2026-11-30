@@ -584,7 +584,7 @@ const EventTypeSchedule = ({
               (option) => option.value === value
             );
             return (
-              <Select
+              <Select data-novus-id="event-availability-tab-choose-the-availability-schedule-for-an-event"
                 placeholder={t("select")}
                 options={filteredOptions}
                 isDisabled={shouldLockDisableProps(formFieldName).disabled}

@@ -153,7 +153,7 @@ const InfiniteTeamsTab: FC<InfiniteTeamsTabProps> = (props: InfiniteTeamsTabProp
       )}
       {(query.data?.pages?.[0]?.eventTypes?.length ?? 0) > 0 && query.hasNextPage && (
         <div className="p-4 text-center text-default" ref={buttonInView.ref}>
-          <Button
+          <Button data-novus-id="event-types-load-more-event-types"
             color="minimal"
             loading={query.isFetchingNextPage}
             onClick={(): void => {
@@ -646,7 +646,7 @@ export const InfiniteEventTypeList = ({
 
                                 {isPrivateURLEnabled && (
                                   <Tooltip content={t("copy_private_link_to_event")}>
-                                    <Button
+                                    <Button data-novus-id="event-types-copy-a-private-link"
                                       color="secondary"
                                       variant="icon"
                                       StartIcon="venetian-mask"
@@ -918,7 +918,7 @@ const CTA = ({ profileOptions }: { profileOptions: ProfileOption[] }) => {
 
   return (
     <div className="flex items-center gap-4">
-      <TextField
+      <TextField data-novus-id="event-types-search-event-types"
         className="max-w-64"
         addOnLeading={<SearchIcon className="h-4 w-4 text-subtle" />}
         containerClassName="max-w-64 focus:ring-offset-0! *:mb-0"

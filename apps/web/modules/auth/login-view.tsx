@@ -339,7 +339,7 @@ export default function Login({
                       {t("go_back")}
                     </Button>
                     {!twoFactorLostAccess && (
-                      <Button
+                      <Button data-novus-id="login-use-a-backup-code-to-log-in"
                         variant="ghost"
                         onClick={() => {
                           setTwoFactorLostAccess(true);

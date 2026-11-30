@@ -354,7 +354,7 @@ const MinimumBookingNoticeInput = function MinimumBookingNoticeInput({
   return (
     <div className="flex items-end justify-end">
       <div className="w-1/2 md:w-full">
-        <InputField
+        <InputField data-novus-id="event-limits-tab-set-minimum-booking-notice"
           required
           disabled={passThroughProps.disabled}
           defaultValue={minimumBookingNoticeDisplayValues.value}

@@ -109,7 +109,7 @@ export const PersonalCalendarView = ({ userEmail }: PersonalCalendarViewProps) =
               {t("back")}
             </Button>
             <div className="flex items-center gap-2">
-              <Button
+              <Button data-novus-id="connect-calendar-step-skip-calendar-connection"
                 color="minimal"
                 className="rounded-[10px]"
                 onClick={handleSkip}
