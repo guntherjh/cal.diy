@@ -7,6 +7,7 @@ import hasKeyInMetadata from "@calcom/lib/hasKeyInMetadata";
 import { HttpError } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
 import { uploadAvatar } from "@calcom/lib/server/avatar";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { getTranslation } from "@calcom/i18n/server";
 import { resizeBase64Image } from "@calcom/lib/server/resizeBase64Image";
 import slugify from "@calcom/lib/slugify";
@@ -24,7 +25,9 @@ import { type TUpdateProfileInputSchema, updateUserMetadataAllowedKeys } from ".
 const getBillingProviderService = async (..._args: unknown[]) => ({
   createCustomer: async (..._a: unknown[]) => null,
   getCustomer: async (..._a: unknown[]) => null,
-  getSubscriptions: async (..._a: unknown[]): Promise<{ items: { data: { price: { id: string } }[] }; status: string }[]> => [],
+  getSubscriptions: async (
+    ..._a: unknown[]
+  ): Promise<{ items: { data: { price: { id: string } }[] }; status: string }[]> => [],
   updateCustomer: async (..._a: unknown[]) => null,
 });
 const updateNewTeamMemberEventTypes = async (..._args: unknown[]) => {};
@@ -389,6 +392,20 @@ export const updateProfileHandler = async ({ ctx, input }: UpdateProfileOptions)
       await prisma.$transaction(recordsToModifyQueue);
     }
   }
+
+  await pendoTrack({
+    event: "Profile updated",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      updated_field_count: Object.keys(rest).length,
+      email_changed: !!hasEmailBeenChanged,
+      avatar_changed: input.avatarUrl !== undefined,
+      locale_changed: !!input.locale && input.locale !== user.locale,
+      timezone_changed: !!input.timeZone && input.timeZone !== user.timeZone,
+      completed_onboarding: input.completedOnboarding === true,
+    },
+  });
 
   return {
     ...input,

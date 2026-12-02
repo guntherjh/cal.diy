@@ -1,3 +1,4 @@
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import type { Prisma } from "@calcom/prisma/client";
 
@@ -62,6 +63,15 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateScheduleOptions)
 
     const newSchedule = await prisma.schedule.create({
       data,
+    });
+
+    await pendoTrack({
+      event: "Schedule duplicated",
+      visitorId: user.id,
+      properties: {
+        original_schedule_id: schedule.id,
+        schedule_id: newSchedule.id,
+      },
     });
 
     return { schedule: newSchedule };

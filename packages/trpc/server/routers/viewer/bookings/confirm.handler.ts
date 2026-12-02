@@ -23,6 +23,7 @@ import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import { getTranslation } from "@calcom/i18n/server";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import type { TraceContext } from "@calcom/lib/tracing";
 import { prisma } from "@calcom/prisma";
@@ -190,6 +191,18 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       },
       data: {
         status: BookingStatus.ACCEPTED,
+      },
+    });
+
+    await pendoTrack({
+      event: "Booking confirmed by host",
+      visitorId: ctx.user.id,
+      properties: {
+        booking_id: bookingId,
+        event_type_id: booking.eventTypeId ?? null,
+        is_recurring: !!recurringEventId,
+        is_team_event: !!booking.eventType?.teamId,
+        awaiting_payment: true,
       },
     });
 
@@ -372,6 +385,19 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
       platformClientParams,
       traceContext,
     });
+
+    await pendoTrack({
+      event: "Booking confirmed by host",
+      visitorId: ctx.user.id,
+      accountId: organizerOrganizationId,
+      properties: {
+        booking_id: bookingId,
+        event_type_id: booking.eventTypeId ?? null,
+        is_recurring: !!recurringEventId,
+        is_team_event: !!booking.eventType?.teamId,
+        awaiting_payment: false,
+      },
+    });
   } else {
     evt.rejectionReason = rejectionReason;
     let rejectedBookings: {
@@ -478,6 +504,19 @@ export const confirmHandler = async ({ ctx, input }: ConfirmOptions) => {
     };
     await handleWebhookTrigger({ subscriberOptions, eventTrigger, webhookData, traceContext });
 
+    await pendoTrack({
+      event: "Booking rejected by host",
+      visitorId: ctx.user.id,
+      accountId: organizerOrganizationId ?? orgId,
+      properties: {
+        booking_id: bookingId,
+        event_type_id: booking.eventTypeId ?? null,
+        is_recurring: !!recurringEventId,
+        is_team_event: !!teamId,
+        rejected_count: rejectedBookings.length,
+        has_rejection_reason: !!rejectionReason,
+      },
+    });
   }
 
   const message = confirmed ? "Booking confirmed" : "Booking rejected";

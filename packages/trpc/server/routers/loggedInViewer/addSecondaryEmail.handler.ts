@@ -1,5 +1,6 @@
 import { sendEmailVerification } from "@calcom/features/auth/lib/verifyEmail";
 import { checkRateLimitAndThrowError } from "@calcom/lib/checkRateLimitAndThrowError";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 import { TRPCError } from "@trpc/server";
@@ -62,6 +63,15 @@ export const addSecondaryEmailHandler = async ({ ctx, input }: AddSecondaryEmail
     language: user.locale,
     secondaryEmailId: updatedData.id,
     ...(hasExtraParams && { extraParams }),
+  });
+
+  await pendoTrack({
+    event: "Secondary email added",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      make_primary_requested: !!input.makePrimary,
+    },
   });
 
   return {

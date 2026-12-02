@@ -3,6 +3,7 @@ import {
   deleteWebhookScheduledTriggers,
   cancelNoShowTasksForBooking,
 } from "@calcom/features/webhooks/lib/scheduleTrigger";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
@@ -49,7 +50,7 @@ export const editHandler = async ({ input, ctx }: EditOptions) => {
     }
   }
 
-  const updatedWebhook= await prisma.webhook.update({
+  const updatedWebhook = await prisma.webhook.update({
     where: {
       id,
     },
@@ -74,6 +75,19 @@ export const editHandler = async ({ input, ctx }: EditOptions) => {
     });
     await deleteWebhookScheduledTriggers({ webhookId: webhook.id });
   }
+
+  await pendoTrack({
+    event: "Webhook updated",
+    visitorId: ctx.user.id,
+    accountId: ctx.user.organizationId,
+    properties: {
+      webhook_id: updatedWebhook.id,
+      trigger_count: updatedWebhook.eventTriggers.length,
+      active: updatedWebhook.active,
+      url_changed: !!data.subscriberUrl && data.subscriberUrl !== webhook.subscriberUrl,
+      active_changed: updatedWebhook.active !== webhook.active,
+    },
+  });
 
   return updatedWebhook;
 };

@@ -1,6 +1,7 @@
 import { sendEmailVerification } from "@calcom/features/auth/lib/verifyEmail";
 import { GlobalWatchlistRepository } from "@calcom/features/watchlist/lib/repository/GlobalWatchlistRepository";
 import { normalizeEmail } from "@calcom/features/watchlist/lib/utils/normalization";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "../../../types";
 import type { TAdminLockUserAccountSchema } from "./lockUserAccount.schema";
@@ -12,7 +13,7 @@ type GetOptions = {
   input: TAdminLockUserAccountSchema;
 };
 
-const lockUserAccountHandler = async ({ input }: GetOptions) => {
+const lockUserAccountHandler = async ({ ctx, input }: GetOptions) => {
   const { userId, locked } = input;
 
   const user = await prisma.user.update({
@@ -44,6 +45,17 @@ const lockUserAccountHandler = async ({ input }: GetOptions) => {
     await sendEmailVerification({
       email: user.email,
       username: user.username || "",
+    });
+  }
+
+  if (locked) {
+    await pendoTrack({
+      event: "User account locked",
+      visitorId: ctx.user.id,
+      accountId: ctx.user.organizationId,
+      properties: {
+        locked_user_id: user.id,
+      },
     });
   }
 

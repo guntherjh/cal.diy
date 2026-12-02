@@ -1,5 +1,6 @@
 import type { CreateBookingMeta, CreateRecurringBookingData } from "@calcom/features/bookings/lib/dto/types";
 import type { BookingResponse } from "@calcom/features/bookings/types";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { type CreationSource, SchedulingType } from "@calcom/prisma/enums";
 import type { AppsStatus } from "@calcom/types/Calendar";
 import type { IBookingService } from "../interfaces/IBookingService";
@@ -150,11 +151,29 @@ export class RecurringBookingService implements IBookingService {
       bookingData: input.bookingData,
       ...(input.bookingMeta || {}),
     };
-    return handleNewRecurringBooking.bind(this)({
+    const createdBookings = await handleNewRecurringBooking.bind(this)({
       input: handlerInput,
       deps: this.deps,
       creationSource: input.creationSource,
     });
+
+    // Tracked here rather than in handleNewRecurringBooking so rescheduling a series isn't counted as a new one
+    const firstBooking = createdBookings[0];
+    if (firstBooking && !firstBooking.isDryRun) {
+      await pendoTrack({
+        event: "Recurring booking created",
+        visitorId: firstBooking.userId,
+        properties: {
+          event_type_id: firstBooking.eventTypeId ?? null,
+          occurrence_count: createdBookings.length,
+          scheduling_type: input.bookingData[0]?.schedulingType ?? null,
+          booker_logged_in: !!input.bookingMeta?.userId,
+          creation_source: input.creationSource,
+        },
+      });
+    }
+
+    return createdBookings;
   }
 
   async rescheduleBooking(input: {

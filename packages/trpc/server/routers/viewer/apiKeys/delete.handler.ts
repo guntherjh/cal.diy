@@ -1,3 +1,4 @@
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import prisma from "@calcom/prisma";
 
 import type { TrpcSessionUser } from "../../../types";
@@ -41,6 +42,16 @@ export const deleteHandler = async ({ ctx, input }: DeleteOptions) => {
       },
     });
   }
+
+  await pendoTrack({
+    event: "API key deleted",
+    visitorId: ctx.user.id,
+    accountId: ctx.user.organizationId,
+    properties: {
+      app_id: apiKeyToDelete?.appId ?? null,
+      for_team: !!apiKeyToDelete?.teamId,
+    },
+  });
 
   return {
     id,

@@ -18,6 +18,11 @@ import { Label } from "@calcom/ui/components/form";
 import { ImageUploader } from "@calcom/ui/components/image-uploader";
 import { showToast } from "@calcom/ui/components/toast";
 
+import { trackPendoEvent } from "@lib/pendoTrack";
+
+// Module-level so a remount during the redirect can't report the same user's onboarding twice
+const pendoTrackedOnboardingUserIds = new Set<number>();
+
 type FormData = {
   bio: string;
 };
@@ -67,6 +72,15 @@ const UserProfile = ({ user }: UserProfileProps) => {
       }
 
       posthog.capture("onboarding_completed");
+
+      if (user && !user.completedOnboarding && !pendoTrackedOnboardingUserIds.has(user.id)) {
+        pendoTrackedOnboardingUserIds.add(user.id);
+        trackPendoEvent("Onboarding completed", {
+          has_bio: !!getValues("bio"),
+          has_avatar: !!imageSrc,
+          created_default_event_types: eventTypes?.length === 0,
+        });
+      }
 
       await utils.viewer.me.get.refetch();
       const redirectUrl = localStorage.getItem("onBoardingRedirect");

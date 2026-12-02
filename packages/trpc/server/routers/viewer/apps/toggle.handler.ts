@@ -1,6 +1,7 @@
 import { getLocalAppMetadata } from "@calcom/app-store/utils";
 import { sendDisabledAppEmail } from "@calcom/emails/integration-email-service";
 import { getTranslation } from "@calcom/i18n/server";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import type { PrismaClient } from "@calcom/prisma";
 import { AppCategories } from "@calcom/prisma/enums";
 
@@ -48,6 +49,18 @@ export const toggleHandler = async ({ input, ctx }: ToggleOptions) => {
       enabled,
     },
   });
+
+  if (enabled) {
+    await pendoTrack({
+      event: "App enabled for instance",
+      visitorId: ctx.user.id,
+      accountId: ctx.user.organizationId,
+      properties: {
+        app_slug: app.slug,
+        app_categories: app.categories.join(","),
+      },
+    });
+  }
 
   // If disabling an app then we need to alert users basesd on the app type
   if (!enabled) {

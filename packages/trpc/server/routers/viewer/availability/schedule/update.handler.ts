@@ -1,4 +1,5 @@
 import { updateSchedule } from "@calcom/features/schedules/services/ScheduleService";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 
@@ -14,9 +15,23 @@ type UpdateOptions = {
 
 export const updateHandler = async ({ input, ctx }: UpdateOptions) => {
   const { user } = ctx;
-  return updateSchedule({
+  const result = await updateSchedule({
     input,
     user,
     prisma,
   });
+
+  await pendoTrack({
+    event: "Schedule updated",
+    visitorId: user.id,
+    properties: {
+      schedule_id: input.scheduleId,
+      set_as_default: !!input.isDefault,
+      working_hours_changed: !!input.schedule,
+      date_override_count: input.dateOverrides?.length ?? 0,
+      timezone_changed: !!input.timeZone && input.timeZone !== user.timeZone,
+    },
+  });
+
+  return result;
 };
