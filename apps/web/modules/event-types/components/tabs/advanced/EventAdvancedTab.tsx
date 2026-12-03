@@ -690,7 +690,7 @@ export const EventAdvancedTab = ({
                     <p className="text-default text-sm font-semibold">{t("require_cancellation_reason")}</p>
                     <p className="text-default text-sm">{t("require_cancellation_reason_description")}</p>
                   </div>
-                  <Select
+                  <Select data-novus-id="event-type-advanced-set-cancellation-reason-requirement"
                     value={cancellationReasonOptions.find(
                       (opt) => opt.value === (value || CancellationReasonRequirement.MANDATORY_HOST_ONLY)
                     )}
