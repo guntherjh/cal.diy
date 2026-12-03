@@ -3,6 +3,7 @@
 import { useLocale } from "@calcom/lib/hooks/useLocale";
 import { trpc } from "@calcom/trpc/react";
 import { showToast } from "@calcom/ui/components/toast";
+import { pendoTrack } from "@lib/pendo/pendoTrack";
 import { usePathname, useRouter } from "next/navigation";
 import type { FormValues } from "../components/UserForm";
 import { UserForm } from "../components/UserForm";
@@ -14,7 +15,11 @@ export default function UsersAddView() {
   const utils = trpc.useUtils();
 
   const mutation = trpc.viewer.users.add.useMutation({
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
+      pendoTrack("User added by admin", {
+        role: variables.role ?? null,
+        identity_provider: variables.identityProvider ?? null,
+      });
       showToast(t("user_added_successfully"), "success");
       await utils.viewer.users.list.invalidate();
       if (pathname !== null) {

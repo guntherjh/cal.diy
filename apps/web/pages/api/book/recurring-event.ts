@@ -7,6 +7,7 @@ import getIP from "@calcom/lib/getIP";
 import { checkCfTurnstileToken } from "@calcom/lib/server/checkCfTurnstileToken";
 import { defaultResponder } from "@calcom/lib/server/defaultResponder";
 import { piiHasher } from "@calcom/lib/server/PiiHasher";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import type { NextApiRequest } from "next";
 
 // @TODO: Didn't look at the contents of this function in order to not break old booking page.
@@ -57,6 +58,22 @@ async function handler(req: NextApiRequest & RequestMeta) {
     },
     creationSource: "WEBAPP",
   });
+
+  const [firstBooking] = createdBookings;
+  // Spam-blocked bookings come back without a host, and they aren't stored, so they're skipped.
+  if (firstBooking?.userId && !firstBooking.isDryRun) {
+    // Bookers are often anonymous, so the event is attributed to the booking's host.
+    await trackPendoEvent({
+      event: "Recurring booking created",
+      visitorId: firstBooking.userId,
+      properties: {
+        occurrence_count: createdBookings.length,
+        event_type_id: firstBooking.eventTypeId,
+        status: firstBooking.status,
+        booked_while_logged_in: !!session?.user?.id,
+      },
+    });
+  }
 
   return createdBookings;
 }

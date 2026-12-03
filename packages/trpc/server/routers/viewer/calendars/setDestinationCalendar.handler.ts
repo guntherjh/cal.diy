@@ -4,11 +4,10 @@ import {
   getConnectedCalendars,
 } from "@calcom/features/calendars/lib/CalendarManager";
 import { DestinationCalendarRepository } from "@calcom/features/calendars/repositories/DestinationCalendarRepository";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
-
 import { TRPCError } from "@trpc/server";
-
 import type { TSetDestinationCalendarInputSchema } from "./setDestinationCalendar.schema";
 
 type SessionUser = NonNullable<TrpcSessionUser>;
@@ -122,6 +121,16 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       primaryEmail,
       credentialId,
       delegationCredentialId,
+    },
+  });
+
+  await trackPendoEvent({
+    event: "Destination calendar set",
+    visitorId: user.id,
+    properties: {
+      integration,
+      is_event_type_level: !!eventTypeId,
+      uses_delegation_credential: !!delegationCredentialId,
     },
   });
 };

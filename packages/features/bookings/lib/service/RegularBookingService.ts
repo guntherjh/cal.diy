@@ -66,6 +66,7 @@ import { criticalLogger } from "@calcom/lib/logger.server";
 import { getPiiFreeCalendarEvent, getPiiFreeEventType } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { getServerErrorFromUnknown } from "@calcom/lib/server/getServerErrorFromUnknown";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { distributedTracing } from "@calcom/lib/tracing/factory";
 import type { PrismaClient } from "@calcom/prisma";
@@ -2525,6 +2526,23 @@ async function handler(
       },
       isTeamEventType,
     });
+
+    // Each occurrence of a recurring series also goes through here, and the series is tracked once by its own event.
+    if (!input.bookingData.allRecurringDates) {
+      // Bookers are often anonymous, so booking events are attributed to the organizer.
+      await trackPendoEvent({
+        event: originalRescheduledBooking ? "Booking rescheduled" : "Booking created",
+        visitorId: organizerUser.id,
+        properties: {
+          booking_id: booking.id,
+          event_type_id: eventTypeId,
+          status: booking.status,
+          is_team_event: isTeamEventType,
+          requires_confirmation: !isConfirmedByDefault,
+          booked_while_logged_in: !!userId && userId > 0,
+        },
+      });
+    }
 
     // Unused until we deploy to trigger.dev production
     // for now we only enable for cal.com org and we keep our current email system
