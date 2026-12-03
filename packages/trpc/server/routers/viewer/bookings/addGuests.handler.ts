@@ -15,6 +15,7 @@ import { extractBaseEmail } from "@calcom/lib/extract-base-email";
 import { getBlacklistedGuestEmails } from "@calcom/lib/getBlacklistedGuestEmails";
 import { parseRecurringEvent } from "@calcom/lib/isRecurringEvent";
 import logger from "@calcom/lib/logger";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import { prisma } from "@calcom/prisma";
 import type { BookingResponses } from "@calcom/prisma/zod-utils";
 import { eventTypeBookingFields } from "@calcom/prisma/zod-utils";
@@ -89,6 +90,18 @@ export const addGuestsHandler = async ({
   if (emailsEnabled) {
     await sendGuestNotifications(evt, booking, uniqueGuestEmails);
   }
+
+  await trackPendoEvent({
+    event: "Guests added to booking",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      booking_id: bookingId,
+      event_type_id: booking.eventTypeId,
+      guests_added_count: uniqueGuests.length,
+      emails_enabled: emailsEnabled,
+    },
+  });
 
   return { message: "Guests added" };
 };

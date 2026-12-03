@@ -1,19 +1,18 @@
-import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
-import { parseRequestData } from "app/api/parseRequestData";
-import { cookies, headers } from "next/headers";
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
-
 import { ErrorCode } from "@calcom/features/auth/lib/ErrorCode";
 import { getServerSession } from "@calcom/features/auth/lib/getServerSession";
 import { verifyPassword } from "@calcom/features/auth/lib/verifyPassword";
 import { checkRateLimitAndThrowError } from "@calcom/lib/checkRateLimitAndThrowError";
 import { symmetricDecrypt } from "@calcom/lib/crypto";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import { totpAuthenticatorCheck } from "@calcom/lib/totp";
 import prisma from "@calcom/prisma";
 import { IdentityProvider } from "@calcom/prisma/enums";
-
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
+import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
+import { parseRequestData } from "app/api/parseRequestData";
+import { cookies, headers } from "next/headers";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 async function handler(req: NextRequest) {
   const body = await parseRequestData(req);
@@ -116,6 +115,16 @@ async function handler(req: NextRequest) {
       backupCodes: null,
       twoFactorEnabled: false,
       twoFactorSecret: null,
+    },
+  });
+
+  await trackPendoEvent({
+    event: "Two-factor authentication disabled",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      identity_provider: user.identityProvider,
+      used_backup_code: !!body.backupCode,
     },
   });
 

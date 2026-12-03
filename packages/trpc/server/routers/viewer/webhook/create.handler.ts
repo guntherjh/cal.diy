@@ -1,15 +1,12 @@
-import { v4 } from "uuid";
-
 import { updateTriggerForExistingBookings } from "@calcom/features/webhooks/lib/scheduleTrigger";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
 import { prisma } from "@calcom/prisma";
-import type { Webhook } from "@calcom/prisma/client";
-import type { Prisma } from "@calcom/prisma/client";
+import type { Prisma, Webhook } from "@calcom/prisma/client";
 import { EventTypeMetaDataSchema } from "@calcom/prisma/zod-utils";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
-
 import { TRPCError } from "@trpc/server";
-
+import { v4 } from "uuid";
 import type { TCreateInputSchema } from "./create.schema";
 
 type CreateOptions = {
@@ -77,6 +74,18 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
   }
 
   await updateTriggerForExistingBookings(newWebhook, [], newWebhook.eventTriggers);
+
+  await trackPendoEvent({
+    event: "Webhook created",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      webhook_id: newWebhook.id,
+      triggers_count: newWebhook.eventTriggers.length,
+      is_event_type_webhook: !!input.eventTypeId,
+      is_platform_webhook: !!input.platform,
+    },
+  });
 
   return newWebhook;
 };

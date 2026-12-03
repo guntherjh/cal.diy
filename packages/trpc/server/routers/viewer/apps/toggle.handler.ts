@@ -1,11 +1,10 @@
 import { getLocalAppMetadata } from "@calcom/app-store/utils";
 import { sendDisabledAppEmail } from "@calcom/emails/integration-email-service";
 import { getTranslation } from "@calcom/i18n/server";
+import { trackPendoEvent } from "@calcom/lib/server/trackPendoEvent";
 import type { PrismaClient } from "@calcom/prisma";
 import { AppCategories } from "@calcom/prisma/enums";
-
 import { TRPCError } from "@trpc/server";
-
 import type { TrpcSessionUser } from "../../../types";
 import type { TToggleInputSchema } from "./toggle.schema";
 
@@ -46,6 +45,17 @@ export const toggleHandler = async ({ input, ctx }: ToggleOptions) => {
         undefined,
       keys: undefined,
       enabled,
+    },
+  });
+
+  await trackPendoEvent({
+    event: "App availability changed",
+    visitorId: ctx.user.id,
+    accountId: ctx.user.organizationId,
+    properties: {
+      app_slug: slug,
+      enabled,
+      app_category: app.categories[0] ?? null,
     },
   });
 
