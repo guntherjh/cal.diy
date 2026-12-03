@@ -87,7 +87,7 @@ const CountrySelector = memo(function CountrySelector({
   }
 
   return (
-    <Select
+    <Select data-novus-id="holidays-choose-holiday-country"
       className="w-auto min-w-[180px]"
       value={selectedOption}
       onChange={(option) => onChange(option?.value || "")}

@@ -163,7 +163,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
                 provider: IdentityProvider[user.identityProvider],
               })}
             </p>
-            <Button
+            <Button data-novus-id="password-create-an-account-password"
               className="mt-3"
               onClick={() => createAccountPasswordMutation.mutate()}
               loading={createAccountPasswordMutation.isPending}>
@@ -210,7 +210,7 @@ const PasswordView = ({ user }: PasswordViewProps) => {
             </p>
           </div>
           <SectionBottomActions align="end">
-            <Button
+            <Button data-novus-id="password-change-password"
               color="primary"
               type="submit"
               loading={passwordMutation.isPending}

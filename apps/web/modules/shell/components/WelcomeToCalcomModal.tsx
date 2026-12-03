@@ -103,7 +103,7 @@ export function WelcomeToCalcomModal() {
             className="pointer-events-none opacity-0">
             {t("learn_more")}
           </Button>
-          <Button color="primary" onClick={closeModal}>
+          <Button data-novus-id="global-dismiss-welcome-modal" color="primary" onClick={closeModal}>
             {t("continue")}
           </Button>
         </div>

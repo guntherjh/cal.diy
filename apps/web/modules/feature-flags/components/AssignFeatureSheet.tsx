@@ -122,7 +122,7 @@ export function AssignFeatureSheet({ flag, open, onOpenChange }: AssignFeatureSh
             <>
               <div className="stack-y-2">
                 {teams.map((team) => (
-                  <button
+                  <button data-novus-id="features-flags-assign-a-feature-to-a-team"
                     key={team.id}
                     type="button"
                     onClick={() => handleToggleTeam(team.id, team.hasFeature)}

@@ -311,7 +311,7 @@ function BookingListItem(booking: BookingItemProps) {
                     {(provider?.label ||
                       (typeof locationToDisplay === "string" && locationToDisplay?.startsWith("https://"))) &&
                       locationToDisplay.startsWith("http") && (
-                        <a
+                        <a data-novus-id="bookings-join-a-meeting-from-the-bookings-list"
                           href={locationToDisplay}
                           onClick={(e) => e.stopPropagation()}
                           target="_blank"
@@ -436,7 +436,7 @@ function BookingListItem(booking: BookingItemProps) {
                   {(provider?.label ||
                     (typeof locationToDisplay === "string" && locationToDisplay?.startsWith("https://"))) &&
                     locationToDisplay.startsWith("http") && (
-                      <a
+                      <a data-novus-id="bookings-join-a-meeting-from-the-bookings-list"
                         href={locationToDisplay}
                         onClick={(e) => e.stopPropagation()}
                         target="_blank"
