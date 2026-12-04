@@ -4,6 +4,7 @@ import {
   getConnectedCalendars,
 } from "@calcom/features/calendars/lib/CalendarManager";
 import { DestinationCalendarRepository } from "@calcom/features/calendars/repositories/DestinationCalendarRepository";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
 
@@ -122,6 +123,17 @@ export const setDestinationCalendarHandler = async ({ ctx, input }: SetDestinati
       primaryEmail,
       credentialId,
       delegationCredentialId,
+    },
+  });
+
+  await pendoTrack({
+    event: "Destination calendar set",
+    visitorId: user.id,
+    properties: {
+      integration,
+      scope: eventTypeId ? "event_type" : "user",
+      event_type_id: eventTypeId ?? null,
+      uses_delegation_credential: !!delegationCredentialId,
     },
   });
 };

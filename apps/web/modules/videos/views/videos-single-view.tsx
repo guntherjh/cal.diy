@@ -21,11 +21,15 @@ import { CalendarDaysIcon, ChevronRightIcon } from "@coss/ui/icons";
 import type { DailyCall } from "@daily-co/daily-js";
 import DailyIframe from "@daily-co/daily-js";
 import { DailyProvider, useDailyEvent } from "@daily-co/daily-react";
+import { trackPendoEvent } from "@lib/pendoTrack";
 import type { getServerSideProps } from "@lib/video/[uid]/getServerSideProps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalVideoPremiumFeatures } from "../cal-video-premium-features";
 
 export type PageProps = inferSSRProps<typeof getServerSideProps>;
+
+// Module-level so the call frame being recreated on re-render or remount doesn't report the same join again
+const pendoTrackedJoinedBookingUids = new Set<string>();
 
 export default function JoinCall(props: PageProps) {
   const { t } = useLocale();
@@ -139,7 +143,21 @@ export default function JoinCall(props: PageProps) {
       setDaily(callFrame);
       setIsCallFrameReady(true);
 
-      callFrame?.join();
+      callFrame
+        ?.join()
+        .then(() => {
+          if (pendoTrackedJoinedBookingUids.has(booking.uid)) return;
+          pendoTrackedJoinedBookingUids.add(booking.uid);
+          trackPendoEvent("Video meeting joined", {
+            joined_as_guest: !!guestCredentials || !loggedInUserName,
+            is_meeting_participant: isLoggedInUserPartOfMeeting,
+            has_team_plan: hasTeamPlan,
+            requires_email_for_guests: requireEmailForGuests,
+          });
+        })
+        .catch((error) => {
+          console.error("Failed to join call:", error);
+        });
     } catch (error) {
       console.error("Failed to create or join call:", error);
     }
@@ -162,6 +180,11 @@ export default function JoinCall(props: PageProps) {
     activeMeetingUrl,
     createCallFrame,
     guestCredentials,
+    booking.uid,
+    loggedInUserName,
+    isLoggedInUserPartOfMeeting,
+    hasTeamPlan,
+    requireEmailForGuests,
   ]);
 
   return (

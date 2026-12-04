@@ -2,6 +2,7 @@ import z from "zod";
 
 import { getUsersCredentialsIncludeServiceAccountKey } from "@calcom/app-store/delegationCredential";
 import getApps from "@calcom/app-store/utils";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { prisma } from "@calcom/prisma";
 import { userMetadata } from "@calcom/prisma/zod-utils";
 import type { TrpcSessionUser } from "@calcom/trpc/server/types";
@@ -58,5 +59,16 @@ export const updateUserDefaultConferencingAppHandler = async ({
       },
     },
   });
+
+  await pendoTrack({
+    event: "Default conferencing app set",
+    visitorId: ctx.user.id,
+    accountId: ctx.user.organizationId,
+    properties: {
+      app_slug: input.appSlug,
+      link_type: appLocation.linkType ?? null,
+    },
+  });
+
   return input;
 };

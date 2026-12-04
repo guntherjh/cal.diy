@@ -66,6 +66,7 @@ import { criticalLogger } from "@calcom/lib/logger.server";
 import { getPiiFreeCalendarEvent, getPiiFreeEventType } from "@calcom/lib/piiFreeData";
 import { safeStringify } from "@calcom/lib/safeStringify";
 import { getServerErrorFromUnknown } from "@calcom/lib/server/getServerErrorFromUnknown";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { distributedTracing } from "@calcom/lib/tracing/factory";
 import type { PrismaClient } from "@calcom/prisma";
@@ -2439,6 +2440,26 @@ async function handler(
       isDryRun,
       traceContext,
     });
+
+    if (!isDryRun) {
+      await pendoTrack({
+        event:
+          eventTrigger === WebhookTriggerEvents.BOOKING_RESCHEDULED
+            ? "Booking rescheduled"
+            : "Booking created",
+        visitorId: organizerUser.id,
+        accountId: organizerOrganizationId,
+        properties: {
+          booking_id: booking?.id ?? null,
+          event_type_id: eventTypeId ?? null,
+          scheduling_type: eventType.schedulingType ?? null,
+          is_team_event: isTeamEventType,
+          is_recurring: !!input.bookingData.allRecurringDates,
+          booker_logged_in: !!userId,
+          is_platform_booking: !!platformClientId,
+        },
+      });
+    }
   }
 
   if (!booking) throw new HttpError({ statusCode: 400, message: "Booking failed" });

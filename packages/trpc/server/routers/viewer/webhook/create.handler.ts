@@ -1,6 +1,7 @@
 import { v4 } from "uuid";
 
 import { updateTriggerForExistingBookings } from "@calcom/features/webhooks/lib/scheduleTrigger";
+import { pendoTrack } from "@calcom/lib/server/pendoTrack";
 import { validateUrlForSSRFSync } from "@calcom/lib/ssrfProtection";
 import { prisma } from "@calcom/prisma";
 import type { Webhook } from "@calcom/prisma/client";
@@ -77,6 +78,21 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
   }
 
   await updateTriggerForExistingBookings(newWebhook, [], newWebhook.eventTriggers);
+
+  await pendoTrack({
+    event: "Webhook created",
+    visitorId: user.id,
+    accountId: user.organizationId,
+    properties: {
+      webhook_id: newWebhook.id,
+      trigger_count: newWebhook.eventTriggers.length,
+      active: newWebhook.active,
+      for_event_type: !!newWebhook.eventTypeId,
+      for_team: !!newWebhook.teamId,
+      is_platform: newWebhook.platform,
+      has_payload_template: !!newWebhook.payloadTemplate,
+    },
+  });
 
   return newWebhook;
 };
