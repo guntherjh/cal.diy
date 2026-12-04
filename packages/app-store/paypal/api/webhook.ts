@@ -1,16 +1,15 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import getRawBody from "raw-body";
-import { z } from "zod";
-
 import { handlePaymentSuccess } from "@calcom/app-store/_utils/payments/handlePaymentSuccess";
-import { distributedTracing } from "@calcom/lib/tracing/factory";
 import { paypalCredentialKeysSchema } from "@calcom/app-store/paypal/lib";
 import Paypal from "@calcom/app-store/paypal/lib/Paypal";
 import { IS_PRODUCTION } from "@calcom/lib/constants";
 import { HttpError as HttpCode } from "@calcom/lib/http-error";
 import { getServerErrorFromUnknown } from "@calcom/lib/server/getServerErrorFromUnknown";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
+import { distributedTracing } from "@calcom/lib/tracing/factory";
 import prisma from "@calcom/prisma";
-
+import type { NextApiRequest, NextApiResponse } from "next";
+import getRawBody from "raw-body";
+import { z } from "zod";
 import appConfig from "../config.json";
 
 export const config = {
@@ -31,6 +30,7 @@ export async function handlePaypalPaymentSuccess(
     select: {
       id: true,
       bookingId: true,
+      success: true,
     },
   });
 
@@ -42,6 +42,7 @@ export async function handlePaypalPaymentSuccess(
     },
     select: {
       id: true,
+      userId: true,
     },
   });
 
@@ -68,12 +69,29 @@ export async function handlePaypalPaymentSuccess(
   const traceContext = distributedTracing.createTrace("paypal_webhook", {
     meta: { paymentId: payment.id, bookingId: payment.bookingId },
   });
-  return await handlePaymentSuccess({
-    paymentId: payment.id,
-    bookingId: payment.bookingId,
-    appSlug: appConfig.slug,
-    traceContext,
-  });
+  try {
+    return await handlePaymentSuccess({
+      paymentId: payment.id,
+      bookingId: payment.bookingId,
+      appSlug: appConfig.slug,
+      traceContext,
+    });
+  } catch (error) {
+    // handlePaymentSuccess signals success by throwing a 200. PayPal can deliver the same webhook more than
+    // once, so only the first delivery that flips the payment to successful is tracked.
+    if (error instanceof HttpCode && error.statusCode === 200 && !payment.success) {
+      trackPendoServerEvent({
+        event: "Booking payment completed",
+        visitorId: booking.userId,
+        properties: {
+          booking_id: booking.id,
+          payment_id: payment.id,
+          payment_app: appConfig.slug,
+        },
+      });
+    }
+    throw error;
+  }
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {

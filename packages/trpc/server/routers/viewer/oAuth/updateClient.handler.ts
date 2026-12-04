@@ -1,4 +1,5 @@
 import { OAuthClientRepository } from "@calcom/features/oauth/repositories/OAuthClientRepository";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import type { PrismaClient } from "@calcom/prisma";
 import { OAuthClientStatus } from "@calcom/prisma/enums";
 import { TRPCError } from "@trpc/server";
@@ -38,6 +39,18 @@ export const updateClientHandler = async ({ ctx, input }: UpdateClientOptions) =
   // If admin is changing status, update status directly
   if (status !== undefined && isAdmin) {
     await oAuthClientRepository.updateStatus(clientId, status);
+
+    // Gate on the status transition so re-saving an approved client isn't counted again.
+    if (status === OAuthClientStatus.APPROVED && existingClient.status !== OAuthClientStatus.APPROVED) {
+      trackPendoServerEvent({
+        event: "OAuth client approved",
+        visitorId: ctx.user.id,
+        properties: {
+          oauth_client_id: clientId,
+          previous_status: existingClient.status,
+        },
+      });
+    }
 
     if (status === OAuthClientStatus.REJECTED && rejectionReason) {
       await ctx.prisma.oAuthClient.update({

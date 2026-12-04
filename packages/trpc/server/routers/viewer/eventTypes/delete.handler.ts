@@ -1,5 +1,5 @@
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import { prisma } from "@calcom/prisma";
-
 import type { TrpcSessionUser } from "../../../types";
 import type { TDeleteInputSchema } from "./delete.schema";
 
@@ -10,7 +10,7 @@ type DeleteOptions = {
   input: TDeleteInputSchema;
 };
 
-export const deleteHandler = async ({ ctx: _ctx, input }: DeleteOptions) => {
+export const deleteHandler = async ({ ctx, input }: DeleteOptions) => {
   const { id } = input;
 
   await prisma.eventTypeCustomInput.deleteMany({
@@ -19,9 +19,24 @@ export const deleteHandler = async ({ ctx: _ctx, input }: DeleteOptions) => {
     },
   });
 
-  await prisma.eventType.delete({
+  const deletedEventType = await prisma.eventType.delete({
     where: {
       id,
+    },
+    select: {
+      teamId: true,
+      schedulingType: true,
+    },
+  });
+
+  trackPendoServerEvent({
+    event: "Event type deleted",
+    visitorId: ctx.user.id,
+    accountId: ctx.user.organizationId,
+    properties: {
+      event_type_id: id,
+      is_team_event: !!deletedEventType.teamId,
+      scheduling_type: deletedEventType.schedulingType ?? "none",
     },
   });
 

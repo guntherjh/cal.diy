@@ -2,9 +2,10 @@ import { AttendeeRepository } from "@calcom/features/bookings/repositories/Atten
 import { BookingRepository } from "@calcom/features/bookings/repositories/BookingRepository";
 import { BookingAccessService } from "@calcom/features/bookings/services/BookingAccessService";
 import { WebhookService } from "@calcom/features/webhooks/lib/WebhookService";
+import { getTranslation } from "@calcom/i18n/server";
 import { HttpError } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
-import { getTranslation } from "@calcom/i18n/server";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrackEvent";
 import { getTimeFormatStringFromUserTimeFormat } from "@calcom/lib/timeFormat";
 import { prisma } from "@calcom/prisma";
 import { WebhookTriggerEvents } from "@calcom/prisma/enums";
@@ -214,6 +215,17 @@ const handleMarkNoShow = async ({
       responsePayload.setMessage(payload.message);
 
       await handleSendingAttendeeNoShowDataToApps(bookingUid, attendees);
+
+      trackPendoServerEvent({
+        event: "No-show recorded",
+        visitorId: userId ?? booking.userId,
+        properties: {
+          booking_id: bookingId ?? null,
+          attendee_count: payload.attendees.length,
+          no_show_count: payload.attendees.filter((attendee) => attendee.noShow).length,
+          is_platform: !!platformClientParams,
+        },
+      });
     }
 
     if (noShowHost !== undefined) {
@@ -221,7 +233,6 @@ const handleMarkNoShow = async ({
       responsePayload.setNoShowHost(noShowHost);
       responsePayload.setMessage(t("booking_no_show_updated"));
     }
-
 
     return responsePayload.getPayload();
   } catch (error) {
