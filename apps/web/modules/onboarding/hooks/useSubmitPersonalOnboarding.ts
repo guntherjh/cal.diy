@@ -1,3 +1,4 @@
+import { trackPendoEvent } from "@lib/pendoTrack";
 import { useRouter } from "next/navigation";
 
 import { useLocale } from "@calcom/lib/hooks/useLocale";
@@ -8,6 +9,9 @@ import { setShowWelcomeToCalcomModalFlag } from "@calcom/web/modules/shell/hooks
 
 const ONBOARDING_REDIRECT_KEY = "onBoardingRedirect";
 const ORG_MODAL_STORAGE_KEY = "showNewOrgModal";
+
+// Module scope so a remount of the onboarding page can't report the milestone twice in one session.
+let hasTrackedOnboardingCompleted = false;
 
 const DEFAULT_EVENT_TYPES = [
   {
@@ -38,9 +42,11 @@ export const useSubmitPersonalOnboarding = () => {
 
   const mutation = trpc.viewer.me.updateProfile.useMutation({
     onSuccess: async () => {
+      const needsDefaultEventTypes = eventTypes?.length === 0;
+      let defaultEventTypesCreatedCount = 0;
       try {
         // Create default event types if user has none
-        if (eventTypes?.length === 0) {
+        if (needsDefaultEventTypes) {
           await Promise.all(
             DEFAULT_EVENT_TYPES.map(async (event) => {
               return createEventType.mutateAsync({
@@ -51,9 +57,19 @@ export const useSubmitPersonalOnboarding = () => {
               });
             })
           );
+          defaultEventTypesCreatedCount = DEFAULT_EVENT_TYPES.length;
         }
       } catch (error) {
         console.error(error);
+      }
+
+      if (!hasTrackedOnboardingCompleted) {
+        hasTrackedOnboardingCompleted = true;
+        trackPendoEvent("Onboarding completed", {
+          onboarding_type: "personal",
+          needed_default_event_types: needsDefaultEventTypes,
+          default_event_types_count: defaultEventTypesCreatedCount,
+        });
       }
 
       await utils.viewer.me.get.refetch();

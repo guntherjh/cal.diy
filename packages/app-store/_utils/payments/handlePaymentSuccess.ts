@@ -17,6 +17,7 @@ import { getTeamIdFromEventType } from "@calcom/lib/getTeamIdFromEventType";
 import { HttpError as HttpCode } from "@calcom/lib/http-error";
 import logger from "@calcom/lib/logger";
 import { safeStringify } from "@calcom/lib/safeStringify";
+import { trackPendoServerEvent } from "@calcom/lib/server/pendoTrack";
 import type { TraceContext } from "@calcom/lib/tracing";
 import { distributedTracing } from "@calcom/lib/tracing/factory";
 import prisma from "@calcom/prisma";
@@ -209,6 +210,21 @@ export async function handlePaymentSuccess(params: {
     }
   } else if (areEmailsEnabled) {
     await sendScheduledEmailsAndSMS({ ...evt }, undefined, undefined, undefined, eventType.metadata);
+  }
+
+  // Payment providers can redeliver the same success webhook, so only the first payment is reported.
+  if (!booking.paid) {
+    await trackPendoServerEvent({
+      event: "Booking payment completed",
+      visitorId: userWithCredentials.id,
+      properties: {
+        booking_id: booking.id,
+        event_type_id: booking.eventTypeId,
+        payment_app: appSlug,
+        booking_status: updatedBooking.status,
+        requires_confirmation: requiresConfirmation,
+      },
+    });
   }
 
   throw new HttpCode({
